@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 2026-12-12 · 运维 · 开源发布到 GitHub
+
+需求：将当前工作区的 CodeBuddy 与 Trae 插件源码发布为公开 GitHub 仓库。
+
+改动：
+- 在 `D:\soft\ide\plugin` 初始化 Git 仓库（main 分支），提交 127 个文件；`data/`、`backups/`、`*.vsix` 继续由各插件 `.gitignore` 排除。
+- 新增根目录 `LICENSE`（MIT，Copyright (c) 2026 cccjt）。
+- 创建公开仓库 `cccjt/codebuddy-account-switch`，中文描述，推送至 origin/main。
+- 推送前扫描待提交文件，未发现真实密钥或个人信息（仅测试固件中的占位字符串）。
+
 ## 2026-12-08 · 功能 · 0.3.6 账号卡片今日模型消耗
 
 需求：在账号管理页每个账号卡片的积分余额后面增加“模型消耗”，显示当天每个账号各模型消耗的积分量（用于对照免费版每个模型的每日积分上限）。

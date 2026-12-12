@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 2026-12-12 · 文档 · 生成仓库根目录 README
+
+需求：为公开仓库补充根目录 README，汇总 CodeBuddy 与 Trae 两个插件的定位、安装、测试与安全说明。
+
+改动：
+- 新增根目录 `README.md`：功能特性、版本适配表、快速开始、目录结构、测试命令、隐私与安全、MIT 许可证。
+- 链接两个插件各自的详细 README，明确自动化验证与真实账号验收的边界，以及 `data/`、`backups/`、`*.vsix` 不入库。
+- 变更记录随 README 一并提交并推送到 `cccjt/codebuddy-account-switch` 的 `main` 分支。
+
 ## 2026-12-12 · 运维 · 开源发布到 GitHub
 
 需求：将当前工作区的 CodeBuddy 与 Trae 插件源码发布为公开 GitHub 仓库。

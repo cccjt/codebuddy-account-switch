@@ -10,5 +10,5 @@ test('real installed build anchors, checksum patching, idempotence and restore',
  const plan=await patch.plan(fixture,plugin,p);assert.equal(plan.length,5);await patch.apply(plan,plugin);assert.equal((await patch.plan(fixture,plugin,p)).length,0);
  const product=JSON.parse(await fs.readFile(path.join(fixture,'product.json'),'utf8'));for(const f of p.files.filter(f=>f.path.startsWith('out/vs/workbench/'))){const hash=Buffer.from(patch.hash(await fs.readFile(path.join(fixture,f.path))),'hex').toString('base64').replace(/=+$/,'');assert.equal(product.checksums[f.path.slice(4)],hash)}
  await patch.uninstall(fixture,plugin);for(const f of p.files)assert.equal(patch.hash(await fs.readFile(path.join(fixture,f.path))),f.sha256);
- await fs.appendFile(path.join(fixture,'out/main.js'),'\n// unknown vendor change');await assert.rejects(patch.plan(fixture,plugin,p),/UNSUPPORTED_BUILD/);
+ await fs.appendFile(path.join(fixture,'out/main.js'),'\n// vendor changed after discovery');await assert.rejects(patch.plan(fixture,plugin,p),/SOURCE_CHANGED/);
 });

@@ -19,3 +19,12 @@ test('manual restore preference suppresses automatic repair before inspecting th
  await fs.mkdir(path.join(root,'backups'));await fs.writeFile(path.join(root,'backups/auto-repair-disabled'),'');
  assert.equal((await maintain(root,'missing-app',{automatic:true})).status,'disabled');
 });
+test('a restore finishing between the initial check and lock acquisition stays restored',async t=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'trma-restore-race-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
+ const flag=path.join(root,'backups/auto-repair-disabled'),stat=fs.stat;let first=true;
+ t.mock.method(fs,'stat',async function(file,...args){
+  if(file===flag&&first){first=false;await fs.mkdir(path.dirname(flag));await fs.writeFile(flag,'disabled');throw Object.assign(Error('stale ENOENT'),{code:'ENOENT'})}
+  return stat.call(this,file,...args);
+ });
+ assert.equal((await maintain(root,path.join(root,'missing-app'),{automatic:true})).status,'disabled');
+});

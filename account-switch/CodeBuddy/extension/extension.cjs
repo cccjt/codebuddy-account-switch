@@ -5,7 +5,9 @@ const {checkinNotice}=require('./checkin-notice.cjs');
 const {createAccountStatus}=require('./account-status.cjs');
 const messages={BUSY:'还有任务在执行、后台运行或等待确认，完成后才能切换。',SWITCH_IN_PROGRESS:'账号操作进行中，请稍后再试。',RECOVERY_REQUIRED:'上一次切换未完整结束，请先恢复。',LOCAL_HISTORY_MISSING:'部分任务只有目录记录，缺少本地完整历史。为避免切换后任务丢失，已停止切换。',REMOTE_HISTORY_UNSUPPORTED:'当前存在远程工作区任务，此版本暂不支持共享。',HISTORY_PROVIDER_UNSUPPORTED:'发现不支持的任务来源，已停止切换。',ENTERPRISE_ACCOUNT_UNSUPPORTED:'此版本仅支持个人账号，暂不支持企业账号。',ACCOUNT_NOT_FOUND:'账号不存在。',RELOGIN_REQUIRED:'登录凭证已失效，请重新添加登录。',LOGIN_CANCELLED:'已取消登录。',CURRENT_ACCOUNT_REQUIRED:'请先登录 CodeBuddy；当前使用的账号不能移除。',HISTORY_VERIFY_FAILED:'原任务恢复验证失败，已尝试恢复原账号。',RUNTIME_UNAVAILABLE:'任务运行时尚未就绪或原生接入尚未加载。',OPERATION_FAILED:'操作未完成。账号与任务数据已保留，请查看适配状态。'};
 async function activate(context){
- const {pluginRoot,appRoot}=JSON.parse(await fs.readFile(path.join(context.extensionPath,'location.json'),'utf8'));
+ let location={};try{location=JSON.parse(await fs.readFile(path.join(context.extensionPath,'location.json'),'utf8'))}catch{}
+ const pluginRoot=location.pluginRoot||path.join(context.extensionPath,'plugin');
+ const appRoot=vscode.env?.appRoot||location.appRoot;
  let panel,disposed=false,manualCheckin=0,noticePending=false;const deadPanels=new WeakSet();const post=(target,message)=>deadPanels.has(target)?Promise.resolve(false):target.webview.postMessage(message);
  const accountStatus=createAccountStatus(vscode);context.subscriptions.push(accountStatus);
  let statusSequence=0,statusApplied=0,statusPending=false;

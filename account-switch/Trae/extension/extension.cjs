@@ -1,7 +1,9 @@
 'use strict';
-const vscode=require('vscode');
-function activate(context){
- const repair=require('./repair.cjs').createRepair(vscode,require('./location.json'));
+const vscode=require('vscode'),fs=require('node:fs/promises'),path=require('node:path');
+async function activate(context){
+ let location={};try{location=JSON.parse(await fs.readFile(path.join(context.extensionPath,'location.json'),'utf8'))}catch{}
+ const resolved={pluginRoot:location.pluginRoot||path.join(context.extensionPath,'plugin'),appRoot:vscode.env?.appRoot||location.appRoot};
+ const repair=require('./repair.cjs').createRepair(vscode,resolved);
  context.subscriptions.push(vscode.commands.registerCommand('traeMultiAccount.repair',()=>repair(false)));
  void repair(true);
  const request=async value=>{const r=await vscode.commands.executeCommand('traeMultiAccount.bridge',value);if(r===undefined)throw Error('原生接入未加载');return r};

@@ -31,8 +31,11 @@ function discoverTasks(source){
  const busy=unique(body,'\\[('+EXPR+')\\.Running,[^\\[\\]]+\\]\\.includes\\(('+ID+')\\.getRunningStatus\\(','tasks.busy').value;
  const resolve=name=>unique(body.slice(0,selection.index),escape(name)+'='+ID+'\\.resolve\\(('+EXPR+')\\)','tasks.resolve.'+name).value[0];
  const modern=unique(body,'getSessions:\\(\\)=>('+ID+')\\.sessionStore\\.allSessions\\.get\\(\\)','tasks.modern').value[0];
+ const guards=source.slice(Math.max(0,entry.index-5000),entry.index);
+ const states=(prefix,label)=>{const member=escape(prefix)+'\\.'+ID;return unique(guards,'new Set\\(\\[('+member+'(?:,'+member+')*)\\]\\)',label).value[0]};
+ const legacyStates=states(busy[0],'tasks.legacyBusySet'),modernStates=states(modern+'.SessionStatus','tasks.modernBusySet');
  const legacy=unique(source,'sessionService:'+ID+'\\.resolve\\(('+escape(namespace)+'\\.'+ID+')\\)','tasks.legacy').value[0];
  const sessionEnum=unique(source,'\\.('+ID+')\\.InProgress&&[^;{}]{0,100}\\.\\1\\.WaitingForYourResponse','tasks.legacyStatus').value[0];
- return{anchor:anchor[0],logger,container,legacy,store:resolve(storeVar),running:resolve(busy[1]),api:resolve(apiVar),current,modern,legacyStatus:namespace+'.'+sessionEnum,legacyBusy:busy[0]};
+ return{anchor:anchor[0],logger,container,legacy,store:resolve(storeVar),running:resolve(busy[1]),api:resolve(apiVar),current,modern,legacyStatus:namespace+'.'+sessionEnum,legacyBusy:busy[0],legacyStates,modernStates};
 }
 module.exports={discoverMain,discoverWorkbench,discoverTasks,once};

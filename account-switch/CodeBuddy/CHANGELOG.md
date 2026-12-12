@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 2026-12-12 · 运维 · GitHub 制品打包工作流
+
+需求：推送 `v*` 标签时在 GitHub Actions 构建两个可移植 VSIX，并同时上传 Actions 制品与 GitHub Release 附件；制品不得写入构建机本机绝对路径。
+
+改动：
+- 新增 `.github/workflows/release.yml`：tag 触发，Python 3.12 构建，上传 `vsix` 制品并创建 Release。
+- 两个 `tools/package.py` 增加 `--portable`：把 `runtime/`、`tools/`、`profiles/` 打包进 VSIX 的 `plugin/`，不再写入 `location.json`；本地安装脚本行为保持不变。
+- 两个 `extension.cjs` 改为优先读取本机 `location.json`，缺失时回退到包内 `plugin/`；`appRoot` 优先取 `vscode.env.appRoot`。
+- 提交 Trae 0.2.0 的能力发现/自动修复改动及后续修正（文档、测试、忙状态识别、并发禁用判断）。
+- 更新根目录 README 的 Trae 版本与制品说明；本地验证：CodeBuddy 124 项、Trae 56 项测试全部通过，两个 VSIX 均无 `location.json` 且含完整 `plugin/` 载荷。
+
 ## 2026-12-12 · 文档 · 生成仓库根目录 README
 
 需求：为公开仓库补充根目录 README，汇总 CodeBuddy 与 Trae 两个插件的定位、安装、测试与安全说明。

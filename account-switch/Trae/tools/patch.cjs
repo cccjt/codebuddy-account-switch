@@ -25,7 +25,7 @@ async function plan(app,plugin,profile){
    original=await fs.readFile(old.backup,'utf8');
    if(hash(original)!==old.originalHash)throw Error('BACKUP_CORRUPT');
   }
-  if(hash(original)!==file.sha256)throw Error(`UNSUPPORTED_BUILD: ${file.path}`);
+  if(hash(original)!==file.sha256)throw Error(`SOURCE_CHANGED: ${file.path}`);
   let output=original;
   for(const edit of file.edits){if(output.split(edit.find).length!==(edit.count??1)+1)throw Error(`ANCHOR_NOT_UNIQUE: ${file.path}`);output=output.split(edit.find).join(edit.replace)}
   if(file.checksumTargets){

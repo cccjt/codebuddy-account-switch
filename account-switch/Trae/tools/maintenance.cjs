@@ -22,8 +22,10 @@ async function validateSyntax(changes){
 }
 async function maintain(root,app,{automatic=false,restore=false}={}){
  const disabled=path.join(root,'backups/auto-repair-disabled');
- if(automatic&&await fs.stat(disabled).then(()=>true,e=>{if(e.code==='ENOENT')return false;throw e}))return{status:'disabled'};
+ const isDisabled=()=>fs.stat(disabled).then(()=>true,e=>{if(e.code==='ENOENT')return false;throw e});
+ if(automatic&&await isDisabled())return{status:'disabled'};
  return withAppLock(app,async()=>{
+  if(automatic&&await isDisabled())return{status:'disabled'};
   if(restore){
    // Persist before restoring: another extension host must not undo a manual restore.
    await fs.mkdir(path.dirname(disabled),{recursive:true});await fs.writeFile(disabled,'Manual restore: run install/repair to enable auto repair again.\n');

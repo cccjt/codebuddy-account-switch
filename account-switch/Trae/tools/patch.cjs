@@ -3,6 +3,18 @@ const fs=require('node:fs/promises');const path=require('node:path');const crypt
 const hash=text=>crypto.createHash('sha256').update(text).digest('hex');
 async function manifest(plugin){try{return JSON.parse(await fs.readFile(path.join(plugin,'backups','manifest.json'),'utf8'))}catch(e){if(e.code==='ENOENT')return{version:1,files:[]};throw e}}
 function child(root,relative){const absolute=path.resolve(root,relative),base=path.resolve(root)+path.sep;if(!absolute.startsWith(base))throw Error('INVALID_PATCH_PATH');return absolute}
+async function originalSources(app,plugin,files){
+ const previous=await manifest(plugin),sources=new Map();
+ for(const relative of files){
+  const target=child(app,relative),current=await fs.readFile(target,'utf8'),digest=hash(current),old=previous.files.find(x=>x.target===target);
+  let original=current;
+  if(old&&(old.patchedHash===digest||old.previousPatchedHash===digest)){
+   original=await fs.readFile(old.backup,'utf8');if(hash(original)!==old.originalHash)throw Error('BACKUP_CORRUPT');
+  }else if(/__trma|\[TraeMultiAccount\]|traeMultiAccount\.bridge/.test(current))throw Error(`UNRECOGNIZED_PATCH: ${relative}`);
+  sources.set(relative,original);
+ }
+ return sources;
+}
 async function plan(app,plugin,profile){
  const previous=await manifest(plugin),changes=[],verified=new Map();
  for(const file of profile.files){
@@ -49,4 +61,4 @@ async function apply(changes,plugin){
  catch(e){for(const c of done.reverse())if(hash(await fs.readFile(c.target))===c.patchedHash)await atomicWrite(c.target,c.before);await atomicWrite(path.join(plugin,'backups','manifest.json'),JSON.stringify(previous,null,2));throw e}
 }
 async function uninstall(app,plugin){const m=await manifest(plugin);for(const f of m.files){if(!f.target.startsWith(path.resolve(app)+path.sep))throw Error('INVALID_PATCH_PATH');const current=hash(await fs.readFile(f.target));if(current!==f.patchedHash&&current!==f.originalHash)throw Error('CHANGED_SINCE_PATCH');if(hash(await fs.readFile(f.backup))!==f.originalHash)throw Error('BACKUP_CORRUPT')}for(const f of m.files)await atomicWrite(f.target,await fs.readFile(f.backup,'utf8'));}
-module.exports={hash,plan,apply,uninstall,manifest};
+module.exports={hash,plan,apply,uninstall,manifest,originalSources};

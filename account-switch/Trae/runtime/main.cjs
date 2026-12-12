@@ -59,7 +59,7 @@ async function installAuth(auth,ipcMain){
   }
   return checkin;
  })}
- async function state(){const current=auth.userContext.userInfo,live=new Set(windows().map(w=>w.win.webContents.id));for(const id of taskSnapshots.keys())if(!live.has(id))taskSnapshots.delete(id);return{version:'0.1.0',currentId:current?.userId||null,accounts:await vault.list(),phase:c.phase,loginPending,batchPending,busy:[...taskSnapshots.values()].some(x=>x.busy),sessions,usageRecords,dataDir:dir}}
+ async function state(){const current=auth.userContext.userInfo,live=new Set(windows().map(w=>w.win.webContents.id));for(const id of taskSnapshots.keys())if(!live.has(id))taskSnapshots.delete(id);return{version:'0.2.0',currentId:current?.userId||null,accounts:await vault.list(),phase:c.phase,loginPending,batchPending,busy:[...taskSnapshots.values()].some(x=>x.busy),sessions,usageRecords,dataDir:dir}}
  async function add(e){if(loginPending||c.phase!=='idle')throw Error('LOGIN_PENDING');loginPending=true;broadcast({type:'changed'});try{const provider=await auth.oauthProvider.getOauthProvider('trae');if(!provider||auth.loginWindowService.hasPendingLogin)throw Error('LOGIN_PENDING');const config=await provider.getAccountUrl({loginScope:'trae'});const w=auth.windowsMainService.getWindowByWebContents(e.sender);const s=await auth.oauthProvider.loginService.login({...config,provider:'marscode',loginScope:'trae',windowId:w?.id,requestId:randomUUID()});validateSession(s);await vault.upsert(s);return{added:true}}finally{loginPending=false;broadcast({type:'changed'})}}
  async function dispatch(e,r){
   if(!r||typeof r.op!=='string')throw Error('INVALID_REQUEST');

@@ -1,0 +1,5 @@
+data/
+backups/
+*.vsix
+node_modules/
+test-results/

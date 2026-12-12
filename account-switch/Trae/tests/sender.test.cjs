@@ -1,0 +1,3 @@
+'use strict';const {test}=require('node:test'),assert=require('node:assert/strict');const {validSender,safeError}=require('../runtime/main.cjs');
+test('bridge accepts only registered native window main frames',()=>{const frame={},sender={mainFrame:frame,isDestroyed:()=>false},auth={windowsMainService:{getWindowByWebContents:s=>s===sender?{}:undefined}};assert.equal(validSender(auth,{sender,senderFrame:frame}),true);assert.equal(validSender(auth,{sender,senderFrame:{}}),false);assert.equal(validSender(auth,{sender:{...sender},senderFrame:frame}),false)});
+test('unexpected errors do not disclose token-bearing messages',()=>{assert.equal(safeError(Error('token=secret')),'OPERATION_FAILED');assert.equal(safeError(Error('BUSY')),'BUSY')});

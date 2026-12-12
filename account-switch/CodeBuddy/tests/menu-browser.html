@@ -1,0 +1,83 @@
+<!doctype html><meta charset="utf-8"><title>账号菜单交互验证</title><style>body{background:#181818;color:#eee;font:14px 'Segoe UI',sans-serif;padding:40px}.monaco-workbench select{appearance:none;-webkit-appearance:none}.monaco-scrollable-element{background:#202020;width:330px;border:1px solid #454545;border-radius:10px}.genie-account-menu{padding:20px 12px;box-sizing:border-box}.action-menu-item{display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none}.menu-item-check{width:36px;height:36px;background:#7653ff;border-radius:10px;flex:none;display:grid;place-items:center;font-size:22px}.action-label{white-space:nowrap}.fixture-row{padding:14px;border-top:1px solid #414141}.fixture-row span{float:right}#result{white-space:pre-wrap;margin-top:28px}</style><body class="monaco-workbench"><div class="monaco-scrollable-element"><div class="genie-account-menu cbma-account-row"><a class="action-menu-item" role="menuitem"><span class="menu-item-check">C</span><span class="action-label">180****4520</span></a></div><div class="fixture-row">积分余额<span>689.15</span></div><div class="fixture-row">主题<span>现代深色　›</span></div></div><pre id="result">Running…</pre><script>const mountMenu=(function mountMenu({item,label,action,readState}) {
+ const doc=item.ownerDocument;
+ if(!doc.getElementById('cbma-menu-style')){
+  const style=doc.createElement('style');style.id='cbma-menu-style';style.textContent=`
+  .monaco-scrollable-element .cbma-account-row{min-width:306px!important}
+  .cbma-account-row .action-menu-item{width:100%;box-sizing:border-box;gap:8px!important}
+  .cbma-account-row .action-menu-item::after{display:none!important}
+  .cbma-account-row .cbma-select{appearance:auto!important;-webkit-appearance:auto!important;flex:1 1 140px;min-width:70px;max-width:170px;height:30px;padding:3px 4px;border:1px solid transparent;border-radius:4px;background:var(--vscode-menu-background,#202020);color:var(--vscode-menu-foreground,#eee);font:inherit;cursor:pointer;color-scheme:dark}
+  .vs .cbma-account-row .cbma-select{color-scheme:light}
+  .cbma-account-row .cbma-select:hover{border-color:var(--vscode-input-border,#505050)}
+  .cbma-account-row .cbma-select:disabled{opacity:.55;cursor:not-allowed}
+  .cbma-account-row .cbma-select option{background:var(--vscode-menu-background,#202020);color:var(--vscode-menu-foreground,#eee)}
+  .cbma-account-row .cbma-manage{flex:0 0 auto;margin-left:auto;height:28px;padding:0 10px;border:1px solid var(--vscode-button-border,#4a4a4a);border-radius:4px;background:transparent;color:var(--vscode-menu-foreground,#eee);font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}
+  .cbma-account-row .cbma-manage:hover{background:var(--vscode-toolbar-hoverBackground,#353535)}
+  .cbma-account-row .cbma-select:focus-visible,.cbma-account-row .cbma-manage:focus-visible{outline:1px solid var(--vscode-focusBorder,#28b894);outline-offset:1px}
+  `;doc.head.appendChild(style);
+ }
+ const select=doc.createElement('select'),manage=doc.createElement('button');
+ select.className='cbma-select';select.setAttribute('aria-label','切换账号');select.disabled=true;
+ const loading=doc.createElement('option');loading.textContent=action.label;select.appendChild(loading);
+ manage.className='cbma-manage';manage.type='button';manage.textContent='多账号';manage.title='打开多账号管理';manage.setAttribute('aria-label','多账号管理');
+ label.style.setProperty('display','none','important');item.insertBefore(select,label);item.appendChild(manage);item.setAttribute('role','group');item.setAttribute('aria-label','账号与多账号管理');
+ let disposed=false,switching=false,reading=false,state,firstId,optionsKey='',epoch=0;
+ const listeners=[];
+ function listen(node,type,fn){node.addEventListener(type,fn);listeners.push(()=>node.removeEventListener(type,fn))}
+ for(const node of [select,manage])for(const type of ['pointerdown','pointerup','mousedown','mouseup','click','dblclick','keydown','keyup'])listen(node,type,event=>{if(event.key!=='Escape')event.stopPropagation()});
+ function render(next){
+  if(disposed)return;state=next;if(firstId===undefined)firstId=state.currentId;
+  const accounts=[...state.accounts];if(state.currentId&&!accounts.some(a=>a.id===state.currentId))accounts.unshift({id:state.currentId,name:action.label});
+  const key=JSON.stringify(accounts.map(a=>[a.id,a.label,a.name,a.needsLogin]));
+  if(key!==optionsKey){optionsKey=key;select.replaceChildren();for(const a of accounts){const option=doc.createElement('option');option.value=a.id;option.disabled=!!a.needsLogin;option.textContent=(a.label&&a.label!==a.id?a.label:a.id===firstId?action.label:a.name||a.id)+(a.needsLogin?'（需重新登录）':'');select.appendChild(option)}}
+  select.value=state.currentId||'';
+  select.disabled=switching||state.busy||state.recovery||state.loginPending||state.phase!=='idle'||!state.currentId||accounts.length<2;
+  select.title=state.recovery?'请先在多账号管理中恢复上次切换':state.busy?'当前或后台任务尚未完成，暂不能切换':state.loginPending?'请先完成添加账号':switching||state.phase!=='idle'?'正在切换账号':accounts.length<2?'在右侧“多账号”中添加其他账号':'选择账号，在原任务中继续';
+ }
+ async function refresh(){if(disposed||switching||reading)return;reading=true;const version=epoch;try{const next=await readState();if(!disposed&&version===epoch)render(next)}catch{if(!disposed&&version===epoch){select.disabled=true;select.title='账号状态暂不可用，请打开右侧多账号管理检查'}}finally{reading=false}}
+ listen(manage,'click',()=>{Promise.resolve(action.run({cbmaManage:true})).catch(()=>{manage.title='暂时无法打开，请使用命令面板中的 CodeBuddy：账号管理'})});
+ listen(select,'change',async()=>{
+  const target=select.value;
+  if(select.disabled||!state||target===state.currentId){if(state)select.value=state.currentId||'';return}
+  if(!state.accounts.some(a=>a.id===target&&!a.needsLogin)){select.value=state.currentId||'';return}
+  switching=true;epoch++;select.disabled=true;select.title='正在切换账号并恢复当前任务';
+  try{const next=await action.run({cbmaSelect:target});if(next?.accounts)state=next}
+  catch{select.title='切换未完成，请在多账号管理中检查'}
+  finally{switching=false;if(!disposed&&state)render(state);await refresh()}
+ });
+ void refresh();const timer=setInterval(refresh,2000);
+ return{dispose(){disposed=true;epoch++;clearInterval(timer);for(const remove of listeners)remove()}};
+});/* Browser-only integration tests: the DOM is real, only the backend is simulated. */
+(async()=>{
+ const output=document.getElementById('result'),passed=[];
+ const assert=(ok,message)=>{if(!ok)throw Error(message);passed.push(message)};
+ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ const item=document.querySelector('.action-menu-item'),label=item.querySelector('.action-label');
+ let current='A',busy=false,rejectSwitch=false,switches=0,managed=0,parentClicks=0;
+ const readState=async()=>({currentId:current,phase:'idle',busy,recovery:false,loginPending:false,accounts:[{id:'A',name:'180****4520'},{id:'B',name:'测试账号 B'},{id:'C',name:'已失效账号',needsLogin:true}]});
+ const action={label:'180****4520',run:async payload=>{if(payload.cbmaManage){managed++;return}if(payload.cbmaSelect){switches++;if(rejectSwitch)throw Error('BUSY');current=payload.cbmaSelect;return readState()}}};
+ item.addEventListener('click',()=>parentClicks++);
+ const mounted=mountMenu({item,label,action,readState});
+ try{
+  await sleep(50);
+  const select=item.querySelector('select'),button=item.querySelector('button');
+  assert(!!select&&!!button,'原生 select 与右侧管理按钮已创建');
+  assert(getComputedStyle(select).appearance!=='none','宿主全局样式不会隐藏原生下拉箭头');
+  assert(select.value==='A'&&select.options.length===3,'列表来自账号库且当前账号正确选中');
+  assert(select.options[2].disabled,'失效账号不可选');
+  assert(button.getBoundingClientRect().left>select.getBoundingClientRect().right,'管理入口位于下拉框右侧');
+  button.click();await sleep(20);assert(managed===1&&parentClicks===0&&switches===0,'管理按钮独立打开设置，不触发整行或切换');
+  select.value='B';select.dispatchEvent(new Event('change',{bubbles:true}));await sleep(50);
+  assert(current==='B'&&switches===1&&select.value==='B'&&!select.disabled,'select 更改直接切换并恢复可用状态');
+  for(const id of ['A','B','A']){select.value=id;select.dispatchEvent(new Event('change',{bubbles:true}));await sleep(30)}
+  assert(item.querySelectorAll('select').length===1&&item.querySelectorAll('.cbma-manage').length===1,'反复切换不累加下拉框与管理入口');
+  select.value='B';select.dispatchEvent(new Event('change',{bubbles:true}));await sleep(30);
+  busy=true;await sleep(2200);assert(select.disabled,'任务忙碌时下拉框禁用');
+  const count=switches;select.value='A';select.dispatchEvent(new Event('change',{bubbles:true}));await sleep(20);assert(switches===count,'禁用状态不发送切换请求');
+  busy=false;await sleep(2200);rejectSwitch=true;
+  select.value='A';select.dispatchEvent(new Event('change',{bubbles:true}));await sleep(50);
+  assert(current==='B'&&select.value==='B'&&!select.disabled,'切换失败后恢复原选中账号');
+  rejectSwitch=false;mounted.dispose();
+  output.textContent='PASS '+passed.length+'\n'+passed.join('\n');document.title='PASS — 账号菜单验证';
+ }catch(e){mounted.dispose();output.textContent='FAIL: '+e.message+'\n'+passed.join('\n');document.title='FAIL — 账号菜单验证'}
+})();
+</script>

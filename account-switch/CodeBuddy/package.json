@@ -1,0 +1,12 @@
+{
+  "name": "codebuddy-account-switch",
+  "version": "0.3.21",
+  "private": true,
+  "scripts": {
+    "test": "node tools/test.cjs",
+    "check": "node tools/check.cjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

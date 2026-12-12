@@ -1,0 +1,42 @@
+{
+  "name": "codebuddy-account-switch",
+  "displayName": "CodeBuddy 多账号",
+  "description": "原生账号菜单切换、独立加密账号库与共享本地任务。",
+  "version": "0.3.21",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./extension.cjs",
+  "extensionKind": [
+    "ui"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "cbMultiAccount.settings",
+        "title": "CodeBuddy：账号管理"
+      },
+      {
+        "command": "cbMultiAccount.pick",
+        "title": "CodeBuddy：切换账号"
+      },
+      {
+        "command": "cbMultiAccount.repair",
+        "title": "CodeBuddy：检查升级适配"
+      }
+    ]
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": false
+  }
+}

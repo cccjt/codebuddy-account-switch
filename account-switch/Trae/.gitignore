@@ -1,0 +1,4 @@
+data/
+backups/
+*.vsix
+__pycache__/

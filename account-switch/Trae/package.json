@@ -1,0 +1,1 @@
+{"name":"trae-account-switch-workspace","version":"0.1.0","private":true,"scripts":{"test":"node --test --experimental-test-isolation=none tests/*.test.cjs","check":"node tools/manage.cjs check"}}

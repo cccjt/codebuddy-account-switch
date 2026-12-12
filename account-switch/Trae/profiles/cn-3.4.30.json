@@ -1,0 +1,31 @@
+{
+  "product": "Trae CN",
+  "version": "3.4.30",
+  "commit": "dce498ce06253fb6bdaf87f28f1cf7948d61e86f",
+  "files": [
+    {
+      "path": "out/main.js",
+      "sha256": "90c9eed7cadb6977984309eb668d8af1272c3cc6ef6fca2a8c5051453d167611"
+    },
+    {
+      "path": "out/vs/workbench/workbench.desktop.main.js",
+      "sha256": "6aebb42a04e2cf942c1c989d8eb1251ff57a29c4be045287c988f8a93b83df13"
+    },
+    {
+      "path": "out/vs/workbench/workbench.desktop.main.solo-lite-slim.js",
+      "sha256": "df5db7c73c6a8961cfe39eefcb96665d41a61b7aeeadfa194bba0ed441b02c83"
+    },
+    {
+      "path": "node_modules/@byted-icube/ai-modules-chat/dist/index.mjs",
+      "sha256": "515a90ede73c54e30d1c31c544ae5e07361585ee1eac854db14501c39ab63835"
+    },
+    {
+      "path": "product.json",
+      "sha256": "da41b6aade6cbd66dc5c5c64aca81c1cf04b4e3c566d5b73f500d35e8f93676c",
+      "checksumTargets": [
+        "out/vs/workbench/workbench.desktop.main.js",
+        "out/vs/workbench/workbench.desktop.main.solo-lite-slim.js"
+      ]
+    }
+  ]
+}

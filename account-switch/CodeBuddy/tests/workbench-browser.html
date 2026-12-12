@@ -1,0 +1,132 @@
+<!doctype html><meta charset="utf-8"><title>工作台账号入口验证</title><style>body{margin:0;background:#202020;color:#d0d0d0;font:14px 'Segoe UI',sans-serif;--vscode-menu-background:#282828;--vscode-menu-foreground:#ddd}#root{box-sizing:border-box;padding:18px 12px;width:360px;min-height:420px;background:#262626}.agents-account-menu{padding:14px;background:#282828;border:1px solid #444;border-radius:18px}.agents-account-header{padding-bottom:12px;font-weight:600}.row{padding:17px 4px;border-top:1px solid #393939}.row span{float:right}footer{padding:12px 10px;display:flex;gap:8px;background:#f2f3f4;color:#31516f}.agents-account-trigger{display:flex;align-items:center;gap:6px;min-width:0;flex:1;border:0;background:transparent;color:inherit;text-align:left;font:13px Segoe UI;cursor:pointer}.agents-account-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.agents-account-settings{border:0;background:transparent;color:inherit}.agents-account-avatar{font-size:24px}#result{font:12px/1.7 monospace;padding:0 20px;white-space:pre-wrap}</style><div id="root"><div id="menu" class="agents-account-menu"><div class="agents-account-header"><span class="agents-account-name">CCC1400</span></div><div class="row">♙　体验版<span>升级</span></div><div class="row">✧　积分余额<span>1,033</span></div><div class="row">语言<span>中文(简体)　English</span></div><div class="row">帮助与反馈</div><div class="row">检查更新</div><div class="row">退出登录</div></div><footer class="agents-account"><button class="agents-account-trigger"><span class="agents-account-avatar">◉</span><span class="agents-account-name">CCC1400</span></button><button class="agents-account-settings" aria-label="设置">⚙</button></footer></div><pre id="result">Running…</pre><script>const mountMenu=(function mountMenu({item,label,action,readState}) {
+ const doc=item.ownerDocument;
+ if(!doc.getElementById('cbma-menu-style')){
+  const style=doc.createElement('style');style.id='cbma-menu-style';style.textContent=`
+  .monaco-scrollable-element .cbma-account-row{min-width:306px!important}
+  .cbma-account-row .action-menu-item{width:100%;box-sizing:border-box;gap:8px!important}
+  .cbma-account-row .action-menu-item::after{display:none!important}
+  .cbma-account-row .cbma-select{appearance:auto!important;-webkit-appearance:auto!important;flex:1 1 140px;min-width:70px;max-width:170px;height:30px;padding:3px 4px;border:1px solid transparent;border-radius:4px;background:var(--vscode-menu-background,#202020);color:var(--vscode-menu-foreground,#eee);font:inherit;cursor:pointer;color-scheme:dark}
+  .vs .cbma-account-row .cbma-select{color-scheme:light}
+  .cbma-account-row .cbma-select:hover{border-color:var(--vscode-input-border,#505050)}
+  .cbma-account-row .cbma-select:disabled{opacity:.55;cursor:not-allowed}
+  .cbma-account-row .cbma-select option{background:var(--vscode-menu-background,#202020);color:var(--vscode-menu-foreground,#eee)}
+  .cbma-account-row .cbma-manage{flex:0 0 auto;margin-left:auto;height:28px;padding:0 10px;border:1px solid var(--vscode-button-border,#4a4a4a);border-radius:4px;background:transparent;color:var(--vscode-menu-foreground,#eee);font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}
+  .cbma-account-row .cbma-manage:hover{background:var(--vscode-toolbar-hoverBackground,#353535)}
+  .cbma-account-row .cbma-select:focus-visible,.cbma-account-row .cbma-manage:focus-visible{outline:1px solid var(--vscode-focusBorder,#28b894);outline-offset:1px}
+  `;doc.head.appendChild(style);
+ }
+ const select=doc.createElement('select'),manage=doc.createElement('button');
+ select.className='cbma-select';select.setAttribute('aria-label','切换账号');select.disabled=true;
+ const loading=doc.createElement('option');loading.textContent=action.label;select.appendChild(loading);
+ manage.className='cbma-manage';manage.type='button';manage.textContent='多账号';manage.title='打开多账号管理';manage.setAttribute('aria-label','多账号管理');
+ label.style.setProperty('display','none','important');item.insertBefore(select,label);item.appendChild(manage);item.setAttribute('role','group');item.setAttribute('aria-label','账号与多账号管理');
+ let disposed=false,switching=false,reading=false,state,firstId,optionsKey='',epoch=0;
+ const listeners=[];
+ function listen(node,type,fn){node.addEventListener(type,fn);listeners.push(()=>node.removeEventListener(type,fn))}
+ for(const node of [select,manage])for(const type of ['pointerdown','pointerup','mousedown','mouseup','click','dblclick','keydown','keyup'])listen(node,type,event=>{if(event.key!=='Escape')event.stopPropagation()});
+ function render(next){
+  if(disposed)return;state=next;if(firstId===undefined)firstId=state.currentId;
+  const accounts=[...state.accounts];if(state.currentId&&!accounts.some(a=>a.id===state.currentId))accounts.unshift({id:state.currentId,name:action.label});
+  const balance=a=>{const raw=a.usage?.usageLeft,n=typeof raw==='number'||typeof raw==='string'&&raw.trim()!==''?Number(raw):NaN;return Number.isFinite(n)?n.toLocaleString('zh-CN',{maximumFractionDigits:0}):'—'};
+  const key=JSON.stringify(accounts.map(a=>[a.id,a.label,a.name,a.needsLogin,balance(a)]));
+  if(key!==optionsKey){optionsKey=key;select.replaceChildren();for(const a of accounts){const option=doc.createElement('option');option.value=a.id;option.disabled=!!a.needsLogin;option.textContent=(a.label&&a.label!==a.id?a.label:a.id===firstId?action.label:a.name||a.id)+' · 积分 '+balance(a)+(a.needsLogin?'（需重新登录）':'');select.appendChild(option)}}
+  select.value=state.currentId||'';
+  select.disabled=switching||state.busy||state.recovery||state.loginPending||state.phase!=='idle'||!state.currentId||accounts.length<2;
+  select.title=state.recovery?'请先在多账号管理中恢复上次切换':state.busy?'当前或后台任务尚未完成，暂不能切换':state.loginPending?'请先完成添加账号':switching||state.phase!=='idle'?'正在切换账号':accounts.length<2?'在右侧“多账号”中添加其他账号':'选择账号，在原任务中继续';
+ }
+ async function refresh(){if(disposed||switching||reading)return;reading=true;const version=epoch;try{const next=await readState();if(!disposed&&version===epoch)render(next)}catch{if(!disposed&&version===epoch){select.disabled=true;select.title='账号状态暂不可用，请打开右侧多账号管理检查'}}finally{reading=false}}
+ listen(manage,'click',()=>{Promise.resolve(action.run({cbmaManage:true})).catch(()=>{manage.title='暂时无法打开，请使用命令面板中的 CodeBuddy：账号管理'})});
+ listen(select,'change',async()=>{
+  const target=select.value;
+  if(select.disabled||!state||target===state.currentId){if(state)select.value=state.currentId||'';return}
+  if(!state.accounts.some(a=>a.id===target&&!a.needsLogin)){select.value=state.currentId||'';return}
+  switching=true;epoch++;select.disabled=true;select.title='正在切换账号并恢复当前任务';
+  try{const next=await action.run({cbmaSelect:target});if(next?.accounts)state=next}
+  catch{select.title='切换未完成，请在多账号管理中检查'}
+  finally{switching=false;if(!disposed&&state)render(state);await refresh()}
+ });
+ void refresh();const timer=setInterval(refresh,2000);
+ return{dispose(){disposed=true;epoch++;clearInterval(timer);for(const remove of listeners)remove()}};
+}),mountWorkbenchMenu=(function mountWorkbenchMenu({root,request,mountMenu}){
+ const doc=root.ownerDocument,records=new Map(),footers=new Map();let disposed=false,status=null,revision=0,reading=false,pending=false;
+ if(!doc.getElementById('cbma-workbench-style')){
+  const style=doc.createElement('style');style.id='cbma-workbench-style';style.textContent='.cbma-workbench-header{display:flex!important;align-items:center;flex-direction:row!important;flex-wrap:wrap;gap:8px}.cbma-workbench-header .cbma-select{max-width:none!important;flex:1 1 90px!important;width:90px}.cbma-workbench-header .cbma-manage{padding:0 8px!important}.cbma-workbench-error{flex-basis:100%;font-size:12px;color:var(--cb-text-error,#f48771);white-space:normal}';doc.head.appendChild(style);
+ }
+ if(!doc.getElementById('cbma-workbench-balance-style')){
+  const style=doc.createElement('style');style.id='cbma-workbench-balance-style';style.textContent='.agents-account-trigger .agents-account-name{flex:0 1 auto}.cbma-workbench-balance{flex:0 0 auto;white-space:nowrap;font:inherit;font-variant-numeric:tabular-nums;color:inherit;opacity:.8}';doc.head.appendChild(style);
+ }
+ function renderBalances(){
+  const account=status?.accounts?.find(a=>a.id===status.currentId),raw=account?.usage?.usageLeft,n=typeof raw==='number'||typeof raw==='string'&&raw.trim()!==''?Number(raw):NaN;
+  const value=status?.currentId&&Number.isFinite(n)?n.toLocaleString('zh-CN',{maximumFractionDigits:0}):'—';
+  for(const {badge}of footers.values()){
+   const text='· 积分 '+value;if(badge.textContent!==text)badge.textContent=text;
+   badge.title=value==='—'?'尚未读取当前账号积分，可在多账号设置中刷新':'当前账号积分余额，以最近一次成功刷新为准';
+  }
+ }
+ function acceptStatus(next){if(disposed)return;revision++;status=next;renderBalances()}
+ async function refreshStatus(){
+  if(disposed||!footers.size)return;if(reading){pending=true;return}reading=true;const version=revision;
+  try{const next=await request({op:'accountStatus'});if(!disposed&&version===revision)acceptStatus(next)}
+  catch{if(!disposed&&version===revision)acceptStatus(null)}
+  finally{reading=false;if(pending){pending=false;void refreshStatus()}}
+ }
+ function scan(){
+  if(disposed)return;
+  let changed=false;
+  for(const [label,record]of footers)if(!label.isConnected){record.badge.remove();footers.delete(label);changed=true}
+  for(const label of root.querySelectorAll('.agents-account-trigger .agents-account-name')){
+   let record=footers.get(label);
+   if(!record){const badge=doc.createElement('span');badge.className='cbma-workbench-balance';record={badge,name:label.textContent};footers.set(label,record);changed=true}
+   if(record.name!==label.textContent){record.name=label.textContent;changed=true}
+   if(record.badge.previousSibling!==label)label.after(record.badge);
+  }
+  if(changed){acceptStatus(null);void refreshStatus()}
+  for(const [header,record]of records)if(!header.isConnected||!header.contains(record.label)){record.dispose();records.delete(header)}
+  for(const header of doc.querySelectorAll('.agents-account-menu .agents-account-header')){
+   if(records.has(header))continue;const label=header.querySelector('.agents-account-name');if(!label)continue;
+   const display=label.style.getPropertyValue('display'),priority=label.style.getPropertyPriority('display'),role=header.getAttribute('role'),aria=header.getAttribute('aria-label');
+   header.classList.add('cbma-account-row','cbma-workbench-header');
+   const error=doc.createElement('div');error.className='cbma-workbench-error';error.setAttribute('role','alert');error.hidden=true;
+   const action={label:label.textContent,run:async event=>{
+    error.hidden=true;
+    try{if(!event.cbmaManage)acceptStatus(null);const next=await request(event.cbmaManage?{op:'openManager'}:{op:'switch',id:event.cbmaSelect});if(next?.accounts)acceptStatus(next);return next}
+    catch(e){error.textContent=e?.message==='BUSY'?'还有任务在运行或等待确认，完成后才能切换。':e?.message==='RELOGIN_REQUIRED'?'此账号需要重新登录，请打开多账号设置。':'操作未完成，请稍后重试或在多账号设置中检查。';error.hidden=false;throw e}
+    finally{void refreshStatus()}
+   }};
+   const control=mountMenu({item:header,label,action,readState:async()=>{const version=revision,next=await request({op:'state'});if(version===revision)acceptStatus(next);return next}});
+   const select=header.querySelector('.cbma-select'),manage=header.querySelector('.cbma-manage');manage.textContent='多账号设置';manage.title='在编辑器中打开多账号设置';header.appendChild(error);
+   records.set(header,{label,dispose(){control.dispose();select.remove();manage.remove();error.remove();label.style.setProperty('display',display,priority);header.classList.remove('cbma-account-row','cbma-workbench-header');for(const [key,value]of [['role',role],['aria-label',aria]])if(value===null)header.removeAttribute(key);else header.setAttribute(key,value)}});
+  }
+ }
+ const observer=new MutationObserver(scan);observer.observe(doc.body,{childList:true,characterData:true,subtree:true});scan();const timer=setInterval(refreshStatus,5000);
+ return{dispose(){disposed=true;revision++;clearInterval(timer);observer.disconnect();for(const record of records.values())record.dispose();records.clear();for(const {badge}of footers.values())badge.remove();footers.clear()}};
+});
+const root=document.getElementById('root'),log=document.getElementById('result'),calls=[];
+let state={currentId:'a',accounts:[{id:'a',name:'CCC1400',usage:{usageLeft:1033.43}},{id:'b',name:'180****4520',usage:{usageLeft:0}},{id:'expired',name:'过期账号',needsLogin:true}],phase:'idle',busy:false},rejectSwitch=false,failStatus=false;
+async function request(r){calls.push(r);if(r.op==='accountStatus'&&failStatus)throw Error('offline');if(r.op==='openManager')return{opened:true};if(r.op==='switch'){if(rejectSwitch)throw Error('BUSY');state={...state,currentId:r.id};document.querySelector('.agents-account-trigger .agents-account-name').textContent=state.accounts.find(a=>a.id===r.id).name}return state}
+const template=document.getElementById('menu').outerHTML;function reopen(){document.getElementById('menu')?.remove();root.insertAdjacentHTML('afterbegin',template)}
+const wait=async predicate=>{for(let i=0;i<700;i++){if(predicate())return;await new Promise(r=>setTimeout(r,10))}throw Error('timeout')};
+let checks=0;function check(value,message){if(!value)throw Error(message);checks++;log.textContent+=message+'\n'}
+(async()=>{log.textContent='';let control=mountWorkbenchMenu({root,request,mountMenu});
+ await wait(()=>document.querySelector('select')?.options.length===3);let select=document.querySelector('select');
+ check(select.value==='a'&&!select.disabled,'当前账号与下拉选项正确');
+ await wait(()=>document.querySelector('.cbma-workbench-balance')?.textContent==='· 积分 1,033');check(true,'左下角账号后显示当前账号整数积分');
+ check(select.options[0].textContent==='CCC1400 · 积分 1,033'&&select.options[1].textContent==='180****4520 · 积分 0'&&select.options[2].textContent.includes('积分 —'),'每个账号显示自身整数积分，零余额与未知余额区分');
+ state.accounts[0].usage.usageLeft='1133.67';await wait(()=>select.options[0].textContent==='CCC1400 · 积分 1,134');check(select.value==='a','积分刷新后更新选项，保持当前账号');
+ check(document.querySelector('.cbma-workbench-balance').textContent==='· 积分 1,134','余额更新同步到左下角');
+ state.accounts[1].usage.usageLeft=null;await wait(()=>select.options[1].textContent==='180****4520 · 积分 —');check(select.options[0].textContent.endsWith('1,134'),'未知余额不显示为零，也不串用其他账号积分');
+ check(select.options[2].disabled,'过期账号不可选');
+ check(document.querySelector('.cbma-manage').textContent==='多账号设置','右侧显示多账号设置');
+ document.querySelector('.cbma-manage').click();await wait(()=>calls.some(r=>r.op==='openManager'));check(true,'设置按钮调用固定账号管理入口');
+ select.value='b';select.dispatchEvent(new Event('change'));await wait(()=>state.currentId==='b'&&!select.disabled);check(select.value==='b','切换成功后显示新账号');
+ await wait(()=>document.querySelector('.cbma-workbench-balance')?.textContent==='· 积分 —');check(true,'切换到未知余额账号不残留上一账号积分');
+ state={...state,busy:true};reopen();await wait(()=>document.querySelector('select')?.options.length===3);check(document.querySelector('select').disabled,'任务未完成时禁止切换');
+ state={...state,busy:false};reopen();await wait(()=>document.querySelector('select')?.options.length===3);select=document.querySelector('select');rejectSwitch=true;select.value='a';select.dispatchEvent(new Event('change'));await wait(()=>!document.querySelector('.cbma-workbench-error').hidden&&!select.disabled);check(select.value==='b','后端拒绝切换时恢复当前账号并显示原因');
+ rejectSwitch=false;for(let i=0;i<3;i++){reopen();await wait(()=>document.querySelector('select')?.options.length===3)}check(document.querySelectorAll('select').length===1&&document.querySelectorAll('.cbma-manage').length===1,'重复打开菜单不产生重复入口');
+ document.getElementById('menu').remove();state.accounts[1].usage.usageLeft=0;await wait(()=>document.querySelector('.cbma-workbench-balance')?.textContent==='· 积分 0');check(true,'菜单关闭时也同步缓存余额，零积分正常显示');
+ failStatus=true;document.querySelector('.agents-account-trigger .agents-account-name').textContent='重新连接';await wait(()=>document.querySelector('.cbma-workbench-balance')?.textContent==='· 积分 —');check(true,'连接失败清除过期余额');
+ failStatus=false;state={...state,currentId:'a'};document.querySelector('.agents-account-trigger .agents-account-name').textContent='CCC1400';await wait(()=>document.querySelector('.cbma-workbench-balance')?.textContent==='· 积分 1,134');check(true,'重新连接后恢复正确账号余额');
+ control.dispose();check(!document.querySelector('select')&&!document.querySelector('.cbma-manage')&&!document.querySelector('.cbma-workbench-balance'),'销毁时移除入口和监听');
+ reopen();control=mountWorkbenchMenu({root,request,mountMenu});await wait(()=>document.querySelector('select')?.options.length===3);log.textContent='PASS '+checks+' 项（模拟账号）\n'+log.textContent;
+})().catch(e=>{log.textContent='FAIL '+e.message;console.error(e)});
+</script>

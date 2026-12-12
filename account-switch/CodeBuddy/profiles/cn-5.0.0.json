@@ -1,0 +1,44 @@
+{
+  "files": [
+    {
+      "sha256": "9cbe81e1db6b97fbb63b14f6710844151e3ab4301b332d784e1c91733892e2f6",
+      "path": "out/main.js"
+    },
+    {
+      "sha256": "45439d9b4b0ff13e748c39cfda2b40952b3c971d61456e933e5c2bd3c6443bf7",
+      "path": "out/vs/workbench/workbench.desktop.main.js"
+    },
+    {
+      "sha256": "c77bc8a685dc30f013fd4365cfa8238d68515335776f7aa76f5a790db107bb99",
+      "path": "out/vs/code/node/codebuddyNativeChatWorker/index.js"
+    },
+    {
+      "sha256": "5cec01588400a7c291eb19b10bdcc9437cdbd51cbda102838fb356d326fca745",
+      "path": "extensions/genie/out/webviews/main.aacd8a2c.js"
+    },
+    {
+      "sha256": "3fe8da58661f2c11ff1432d4b6d7f9ceb9263d05f7c8d4de8ca06f7ebc2b3b72",
+      "path": "extensions/genie/out/extension/index.js"
+    },
+    {
+      "sha256": "e222684b5dfbc12ea25b9951d77644c621d86193d293d81b56ef9d000bd0c098",
+      "path": "out/codebuddy/main.js"
+    },
+    {
+      "sha256": "1ab3310a0c47ff8658db178ce8c22965b8f7038262f933f99cfd5706a6ca24d0",
+      "path": "out/codebuddy/agents/chunks/widget.js"
+    },
+    {
+      "sha256": "fce08256fd9b7b8438fa8e3bdc52122279ee3239235d57537d01afaf610d68b9",
+      "path": "product.json",
+      "checksumTargets": [
+        "out/vs/workbench/workbench.desktop.main.js",
+        "out/codebuddy/main.js"
+      ]
+    }
+  ],
+  "core": "1.122.1",
+  "product": "CodeBuddy CN",
+  "release": "5.0.0",
+  "version": 1
+}

@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 2026-12-12 · 功能 · 任务完成后本地更新界面积分
+
+需求：每次任务进入完成/取消/失败等终态时更新界面上的积分，但不增加官方积分接口请求。
+
+改动：
+- `runtime/insights.cjs`：新增 `todayCredit`，仅用本地证据与任务 JSONL 计算某账号今日已记录积分消耗。
+- `runtime/quota.cjs`：`notifyQuotaContext` 在任务由活动态进入终态且账号未变时调用 `onSettled`；启动与账号切换不触发。
+- `tools/profile.cjs`：终态时通过原生桥发送 `settle` 请求；`runtime/main.cjs` 缓存本地消耗，`accountStatus` 返回“官方缓存余额 − 本地消耗”，并通知扩展刷新状态栏。
+- `extension/extension.cjs`：刷新通知只重绘界面，不再作为签到通知弹出。
+- 测试：新增终态回调与本地消耗计算断言；CodeBuddy 126 项测试全部通过。
+
 ## 2026-12-12 · 运维 · GitHub 制品打包工作流
 
 需求：推送 `v*` 标签时在 GitHub Actions 构建两个可移植 VSIX，并同时上传 Actions 制品与 GitHub Release 附件；制品不得写入构建机本机绝对路径。

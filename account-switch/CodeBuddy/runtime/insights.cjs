@@ -66,4 +66,25 @@ class Insights{
  }
  async resolve(id,enrolled){const {tasks}=await this.conversations(enrolled);const t=tasks.find(t=>t.id===id);if(!t)throw Error('ACCOUNT_NOT_ENROLLED');if(t.availability==='remote')throw Error('REMOTE_HISTORY_UNSUPPORTED');if(t.availability==='unsupported')throw Error('HISTORY_PROVIDER_UNSUPPORTED');if(t.availability!=='ready')throw Error('LOCAL_HISTORY_MISSING');return{id:t.id,owner:t.owner};}
 }
-module.exports={Insights,readUsage,aggregate,balanceSnapshot};
+// Best-effort local credit consumed today by one account. No official API call.
+async function todayCredit(dataDir,projectsRoot,accountId,now=Date.now()){
+ if(!accountId)return 0;
+ const evidence=[];
+ try{for(const entry of await fs.readdir(path.join(dataDir,'insights'),{withFileTypes:true})){
+  if(!entry.isFile()||!/^calls-[\w-]+\.jsonl$/.test(entry.name))continue;
+  const stream=createReadStream(path.join(dataDir,'insights',entry.name),{encoding:'utf8'}),lines=readline.createInterface({input:stream,crlfDelay:Infinity});
+  try{for await(const line of lines){try{const e=JSON.parse(line);if(/^[a-f0-9]{64}$/.test(e.turn)&&typeof e.accountId==='string')evidence.push({turn:e.turn,accountId:e.accountId})}catch{}}}finally{lines.close();stream.destroy()}
+ }}catch(e){if(e.code!=='ENOENT')return 0}
+ const tasks=[];let buckets=[];
+ try{buckets=await fs.readdir(projectsRoot,{withFileTypes:true})}catch(e){if(e.code!=='ENOENT')return 0}
+ for(const bucket of buckets){if(!bucket.isDirectory())continue;const dir=path.join(projectsRoot,bucket.name);let files=[];
+  try{files=await fs.readdir(dir,{withFileTypes:true})}catch{continue}
+  for(const item of files){if(!item.isFile()||!item.name.endsWith('.jsonl'))continue;
+   try{const {records}=await readUsage(path.join(dir,item.name));tasks.push({id:item.name.slice(0,-6),records})}catch{}
+  }
+ }
+ const stats=aggregate(tasks,evidence,[accountId],{days:1,account:accountId,now});
+ const row=stats.accounts.find(a=>a.id===accountId);
+ return row?.credit||0;
+}
+module.exports={Insights,readUsage,aggregate,balanceSnapshot,todayCredit};

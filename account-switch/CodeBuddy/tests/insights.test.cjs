@@ -28,6 +28,17 @@ test('catalog scopes task metadata and opening to enrolled accounts, never accep
 test('display preferences reject unsupported values without persisting arbitrary fields',()=>{
  const {preferences}=require('../extension/preferences.cjs');assert.deepEqual(preferences({theme:'dark',maskAccounts:false,range:7,refreshSeconds:1,token:'secret'}),{theme:'dark',maskAccounts:false,showSessions:true,range:7,refreshSeconds:30});
 });
+test('todayCredit counts only evidence-owned local spending and excludes other accounts',async t=>{
+ const {createHash}=require('node:crypto');
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'cbma-spend-'));t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+ const data=path.join(dir,'data'),projects=path.join(dir,'projects'),bucket=path.join(projects,'bucket');
+ await fs.mkdir(path.join(data,'insights'),{recursive:true});await fs.mkdir(bucket,{recursive:true});
+ const turn=createHash('sha256').update('req').digest('hex');
+ await fs.writeFile(path.join(data,'insights','calls-1.jsonl'),JSON.stringify({turn,accountId:'a'})+'\n');
+ await fs.writeFile(path.join(bucket,'task.jsonl'),JSON.stringify({timestamp:Date.now(),providerData:{conversationRequestId:'req',messageId:'msg',model:'m',rawUsage:{prompt_tokens:10,completion_tokens:5,credit:12.5}}})+'\n');
+ assert.equal(await mod.todayCredit(data,projects,'a'),12.5);
+ assert.equal(await mod.todayCredit(data,projects,'b'),0);
+});
 test('only exact native request evidence assigns usage; removed conflicting accounts remain unknown',async t=>{
  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'cbma-evidence-'));t.after(()=>fs.rm(dir,{recursive:true,force:true}));const i=new mod.Insights({},dir,dir),{record}=require('../runtime/attribution.cjs');record(i.dir,'a','live-request');record(i.dir,'a','live-request');
  const ledger=await i.ledgers(['a']),turn=ledger.evidence[0].turn;assert.equal(ledger.evidence.length,1);assert.ok(!JSON.stringify(ledger.evidence).includes('live-request'));

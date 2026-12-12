@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs/promises');const path=require('node:path');const os=require('node:os');const {randomUUID}=require('node:crypto');
 const {Vault,validateSession}=require('./vault.cjs');const {Coordinator}=require('./coordinator.cjs');const {Catalog}=require('./catalog.cjs');
-const {Insights}=require('./insights.cjs');
+const {Insights,todayCredit}=require('./insights.cjs');
 const {BatchCheckin,createCheckinApi,scheduleDaily}=require('./checkin.cjs');
 const {accountDirectory}=require('./profile-storage.cjs');
 const pluginRoot=path.resolve(__dirname,'..'),dataDir=path.join(pluginRoot,'data'),lockPath=path.join(dataDir,'switch.lock');
@@ -17,6 +17,8 @@ async function install({auth,host,ipcMain,reconfigure,getDeviceHeaders,openManag
  const checkins=new BatchCheckin({vault,api:createCheckinApi(auth.apiClient,{getDeviceHeaders}),onBalance:(id,usage)=>insights.balance(id,usage),onComplete:result=>{if(result.claimed){checkinNotices.push(result);if(checkinNotices.length>32)checkinNotices.shift()}}});
  const kickCheckin=()=>{checkins.run().catch(()=>host.logService.warn('[MultiAccount] Batch checkin could not finish; account data retained'))};
  let phase='idle',loginAbort,refreshing=false,selected=[];
+ const localSpend=new Map();
+ const refreshSpend=async id=>{const before=localSpend.get(id)||0;let credit=before;try{credit=await todayCredit(dataDir,catalog.projects,id)}catch{}localSpend.set(id,credit);if(credit!==before)checkinNotices.push({id:'refresh-'+randomUUID(),refresh:true});if(checkinNotices.length>32)checkinNotices.shift()};
  const runtimes=()=>[...(host.nativeChatWindows?.all()??[])];
  async function statusOf(runtime){if(!runtime.service.started)return{busy:false,ready:true};const s=await runtime.service.request('cbma.status',{},10000);if(!s||s.adapter!==1||!s.ready)throw Error('RUNTIME_UNAVAILABLE');return s;}
  async function checkIdle(){
@@ -77,10 +79,11 @@ async function install({auth,host,ipcMain,reconfigure,getDeviceHeaders,openManag
   switch(request.op){
    case'state':return state();
    case'openManager':if(typeof openManager!=='function')throw Error('RUNTIME_UNAVAILABLE');return openManager();
-   case'accountStatus':{const accounts=await vault.list(),current=auth.getCurrentSession(),id=current?.account?.uid;return{currentId:id,accounts:id?[accounts.find(a=>a.id===id)||{id,name:current.account.nickname||'当前账号'}]:[]}}
+   case'accountStatus':{const accounts=await vault.list(),current=auth.getCurrentSession(),id=current?.account?.uid;const adjust=a=>{const spend=localSpend.get(a.id)||0;if(!spend)return a;const raw=a.usage?.usageLeft,n=typeof raw==='number'||typeof raw==='string'&&raw.trim()!==''?Number(raw):NaN;if(!Number.isFinite(n))return a;return{...a,usage:{...a.usage,usageLeft:Math.max(0,n-spend)}}};return{currentId:id,accounts:id?[adjust(accounts.find(a=>a.id===id)||{id,name:current.account.nickname||'当前账号'})]:[]}}
    case'capture':await saveCurrent();kickCheckin();return state();
    case'checkinAll':{const result=await checkins.run({force:true});return{...await state(),checkinResult:consumeNotice(result)}}
    case'checkinNotice':return consumeNotice(checkinNotices[0]);
+   case'settle':if(typeof id==='string')await refreshSpend(id);return state();
    case'export':return vault.exportEncrypted();
    case'import':if(coordinator.running||refreshing||loginAbort)throw Error('SWITCH_IN_PROGRESS');await vault.importEncrypted(request.ciphertext);kickCheckin();return state();
    case'add':return add();

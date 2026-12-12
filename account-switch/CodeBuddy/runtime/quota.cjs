@@ -73,12 +73,14 @@ function mountQuota({icon,readQuota,subscribe,subscribeModel,normalize}){
  return()=>{disposed=true;close();listeners.forEach(off=>off());unsubscribe?.();unsubscribeModel?.();observer?.disconnect();popup.remove();style.remove();for(const a of ['aria-haspopup','aria-controls','aria-expanded'])trigger.removeAttribute(a)};
 }
 // Only settled turns refresh automatically. Approval/background waits remain active.
-function notifyQuotaContext(context,activity,identity){
+function notifyQuotaContext(context,activity,identity,onSettled){
  const model=context.model||{},next={id:model.id,conversationId:model.conversationId,identity,activity},previous=context.snapshot;
  context.snapshot=next;
  const changed=!previous||previous.id!==next.id||previous.conversationId!==next.conversationId||previous.identity!==identity;
  const active=['preparing','running','summarizing','waiting_user_input','waiting_background_agents','cancelling'];
  const terminal=['idle','completed','cancelled','error','interrupted'];
- if(changed||active.includes(previous?.activity)&&terminal.includes(activity))for(const fn of context.listeners)fn();
+ const settled=!changed&&active.includes(previous?.activity)&&terminal.includes(activity);
+ if(changed||settled)for(const fn of context.listeners)fn();
+ if(settled&&typeof onSettled==='function')onSettled(identity);
 }
 module.exports={normalizeQuota,readCurrentQuota,mountQuota,notifyQuotaContext};

@@ -18,6 +18,15 @@ test('context switches invalidate data without carrying task activity across acc
  quota.notifyQuotaContext(context,'running','a');quota.notifyQuotaContext(context,'idle','b');assert.equal(calls,changed+1);
  quota.notifyQuotaContext(context,'completed','b');assert.equal(calls,changed+1);
 });
+test('settlement requests a local-only balance refresh once, never at startup or on account change',()=>{
+ const context={model:{id:'m',conversationId:'task'},listeners:new Set};const settled=[];
+ const update=(activity,identity='a')=>quota.notifyQuotaContext(context,activity,identity,id=>settled.push(id));
+ update('idle');assert.deepEqual(settled,[]);
+ update('running');update('completed');assert.deepEqual(settled,['a']);
+ update('completed');assert.equal(settled.length,1);
+ update('running');update('idle','b');assert.deepEqual(settled,['a']);
+ update('running','b');update('idle','b');assert.deepEqual(settled,['a','b']);
+});
 test('local consumption bridge retains fractional credits for calculation',async()=>{
  const data=await quota.readCurrentQuota({getUserInfo:async()=>({userId:'a'}),getModels:async()=>[{id:'m'}],getQuota:async()=>({items:[],local:[{id:'m',total:17955904,calls:100,credit:78.33,status:'learning'}]})});
  assert.equal(data.result.local[0].credit,78.33);

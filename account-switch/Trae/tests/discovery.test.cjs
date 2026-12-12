@@ -4,7 +4,8 @@ const {profile}=require('../tools/profile.cjs'),patch=require('../tools/patch.cj
 const root=path.resolve(__dirname,'..'),app='D:/soft/ide/Trae CN/resources/app';
 test('native busy-state additions and renames remain busy in the generated adapter',async()=>{
  const {discoverTasks}=require('../tools/discovery.cjs');
- const source=(await fs.readFile(path.join(app,'node_modules/@byted-icube/ai-modules-chat/dist/index.mjs'),'utf8')).replaceAll('WorktreeGenerating','FutureWorktreeGenerating').replace(/(\.WorktreeStatusChecking,)([\w$]+\.[\w$]+)(\.FutureWorktreeGenerating\])/g,'$1$2.FuturePreparing,$2$3');
+ const file='node_modules/@byted-icube/ai-modules-chat/dist/index.mjs';
+ const source=(await patch.originalSources(app,root,[file])).get(file).replaceAll('WorktreeGenerating','FutureWorktreeGenerating').replace(/(\.WorktreeStatusChecking,)([\w$]+\.[\w$]+)(\.FutureWorktreeGenerating\])/g,'$1$2.FuturePreparing,$2$3');
  const found=discoverTasks(source),[ns,member]=found.legacyBusy.split('.');
  const values={Running:'run',Pending:'pending',Sending:'send',IntentRecognizing:'intent',WorktreeStatusChecking:'checking',FuturePreparing:'prepare',FutureWorktreeGenerating:'generating'};
  const busy=Function(ns,'return ['+found.legacyStates+']')({[member]:values});
@@ -13,7 +14,7 @@ test('native busy-state additions and renames remain busy in the generated adapt
 
 test('duplicate native registration is rejected instead of choosing an arbitrary match',async()=>{
  const {discoverMain}=require('../tools/discovery.cjs');
- const source=await fs.readFile(path.join(app,'out/main.js'),'utf8');
+ const source=(await patch.originalSources(app,root,['out/main.js'])).get('out/main.js');
  assert.throws(()=>discoverMain(source+source),/CAPABILITY_AMBIGUOUS: main.auth/);
 });
 

@@ -2,7 +2,7 @@
   "name": "trae-account-switch",
   "displayName": "Trae 多账号",
   "description": "Trae CN 个人账号热切换、任务保护与用量管理。",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "local",
   "engines": {
     "vscode": "^1.107.0"
